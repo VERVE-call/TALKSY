@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>Talksy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+<script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.22.0.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #000000;
+  --bg2: #09090b;
+  --surface: #121218;
+  --surface2: #1a1a24;
+  --surface3: #272732;
+  --border: #1f1f2e;
+  --border2: #2d2d3f;
+  --text: #ffffff;
+  --text-muted: #8e8e9d;
+  --text-dim: #60606d;
+  --accent: #7C3AED;
+  --accent-dim: rgba(124,58,237,0.15);
+  --accent-border: rgba(124,58,237,0.4);
+  --green: #10B981;
+  --green-dim: rgba(16,185,129,0.15);
+  --red: #EF4444;
+  --red-dim: rgba(239,68,68,0.15);
+  --nav-h: 84px;
+  --hdr-h: 70px;
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'Space Grotesk', monospace;
+  --radius: 20px;
+  --radius-sm: 14px;
+  --radius-xs: 10px;
+}
+[data-theme="light"] {
+  --bg: #f8f9fa;
+  --bg2: #f1f3f5;
+  --surface: #ffffff;
+  --surface2: #f8f9fa;
+  --surface3: #e9ecef;
+  --border: #e9ecef;
+  --border2: #dee2e6;
+  --text: #111827;
+  --text-muted: #6b7280;
+  --text-dim: #9ca3af;
+  --accent: #6D28D9;
+  --accent-dim: rgba(109,40,217,0.1);
+  --accent-border: rgba(109,40,217,0.3);
+}
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-body); overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background 0.3s, color 0.3s; }
+#app { width: 100%; height: 100%; position: relative; overflow: hidden; }
+.vc-icon { width: 22px; height: 22px; display: block; flex-shrink: 0; }
+.screen { position: absolute; inset: 0; display: none; opacity: 0; transition: opacity 0.3s ease; }
+.screen.active { display: flex; opacity: 1; }
+.overlay { position: absolute; inset: 0; z-index: 90; display: flex; flex-direction: column; }
+.overlay[hidden] { display: none !important; }
+.rotate-phone { transform: rotate(135deg); }
+.auth-glow { position: absolute; inset: 0; background: radial-gradient(circle at 50% -20%, rgba(124,58,237,0.2) 0%, transparent 60%); pointer-events: none; }
+#screen-auth { background: var(--bg); flex-direction: column; align-items: center; justify-content: center; padding: 24px; }
+.auth-card { position: relative; z-index: 1; width: 100%; max-width: 400px; padding: 40px 24px; display: flex; flex-direction: column; gap: 32px; }
+.auth-brand { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.auth-logo { width: 72px; height: 72px; background: linear-gradient(135deg, var(--accent), #4F46E5); border-radius: 24px; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 32px rgba(124,58,237,0.4); }
+.auth-logo-icon { width: 36px; height: 36px; color: #fff; }
+.auth-title { font-family: var(--font-display); font-size: 2.2rem; font-weight: 700; color: var(--text); }
+.auth-sub { font-size: 0.95rem; color: var(--text-muted); }
+.tab-row { display: flex; gap: 8px; background: var(--surface); border-radius: var(--radius-sm); padding: 6px; }
+.auth-tab { flex: 1; padding: 12px; border: none; background: transparent; color: var(--text-muted); font-family: var(--font-body); font-size: 0.9rem; font-weight: 600; border-radius: var(--radius-xs); cursor: pointer; transition: all 0.2s; }
+.auth-tab.active { background: var(--surface3); color: var(--text); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+.auth-form { display: none; flex-direction: column; gap: 16px; }
+.auth-form.active { display: flex; }
+.input-group { width: 100%; }
+input[type="email"], input[type="password"], input[type="text"], input[type="tel"], input[type="number"] { width: 100%; background: var(--surface); border: 2px solid transparent; border-radius: var(--radius-sm); padding: 16px 20px; color: var(--text); font-family: var(--font-body); font-size: 1rem; outline: none; transition: all 0.2s; -webkit-appearance: none; }
+input:focus { border-color: var(--accent); background: var(--bg); }
+input::placeholder { color: var(--text-muted); }
+.btn-primary { width: 100%; background: var(--accent); color: #fff; border: none; border-radius: var(--radius-sm); padding: 16px; font-family: var(--font-body); font-size: 1rem; font-weight: 600; cursor: pointer; transition: transform 0.2s, opacity 0.2s; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.btn-secondary { width: 100%; background: var(--surface2); color: var(--text); border: none; border-radius: var(--radius-sm); padding: 16px; font-family: var(--font-body); font-size: 1rem; font-weight: 600; cursor: pointer; transition: transform 0.2s, opacity 0.2s; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.btn-primary:active, .btn-secondary:active { transform: scale(0.97); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.auth-error { color: var(--red); font-size: 0.85rem; text-align: center; min-height: 1.2rem; }
+#main-shell { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
+#app-header { height: var(--hdr-h); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; background: transparent; z-index: 10; }
+.hdr-brand { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; color: var(--text); }
+.hdr-title { font-family: var(--font-display); font-size: 1.2rem; font-weight: 600; color: var(--text); position: absolute; left: 24px; }
+.hdr-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.hdr-icon-btn { width: 44px; height: 44px; border-radius: 50%; background: var(--surface); color: var(--text); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+.hdr-icon-btn:active { transform: scale(0.9); }
+#pages-wrap { flex: 1; position: relative; overflow: hidden; }
+.page { position: absolute; inset: 0; bottom: var(--nav-h); display: none; flex-direction: column; overflow: hidden; background: transparent; }
+.page.active { display: flex; }
+#bottom-nav { height: var(--nav-h); background: var(--bg); border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-around; padding: 0 16px 16px 16px; flex-shrink: 0; position: absolute; bottom: 0; width: 100%; z-index: 10; }
+.nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 8px; transition: color 0.2s; font-family: var(--font-body); font-size: 0.75rem; font-weight: 600; }
+.nav-item.active { color: var(--text); }
+.nav-item.active .nav-icon { color: var(--accent); }
+.nav-item .nav-icon { width: 26px; height: 26px; transition: color 0.2s; }
+.nav-item-add .nav-add-bubble { width: 56px; height: 56px; background: var(--accent); border-radius: 20px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px rgba(124,58,237,0.3); transition: transform 0.2s; margin-top: -24px; color: #fff; }
+.nav-item-add:active .nav-add-bubble { transform: scale(0.92); }
+.search-bar-wrap { padding: 8px 24px 16px; flex-shrink: 0; }
+.search-input-row { display: flex; align-items: center; gap: 12px; background: var(--surface); border-radius: 30px; padding: 12px 20px; }
+.search-ico { color: var(--text-muted); width: 20px; height: 20px; }
+.search-input-row input { flex: 1; background: none; border: none; padding: 0; font-size: 0.95rem; color: var(--text); }
+.search-input-row input:focus { box-shadow: none; border: none; background: none; }
+.contacts-list { flex: 1; overflow-y: auto; padding: 8px 24px 24px; -webkit-overflow-scrolling: touch; }
+.contacts-list::-webkit-scrollbar { display: none; }
+.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 32px; gap: 16px; text-align: center; height: 100%; }
+.empty-ico { width: 48px; height: 48px; color: var(--surface3); }
+.empty-title { font-family: var(--font-display); font-size: 1.1rem; font-weight: 600; color: var(--text); }
+.empty-sub { font-size: 0.9rem; color: var(--text-muted); line-height: 1.5; }
+.contact-item { display: flex; align-items: center; gap: 16px; padding: 14px 0; cursor: pointer; transition: opacity 0.2s; }
+.contact-item:active { opacity: 0.7; }
+.contact-avatar { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; color: #fff; flex-shrink: 0; text-transform: uppercase; position: relative; }
+.contact-status-dot { position: absolute; bottom: 2px; right: 2px; width: 12px; height: 12px; background: var(--green); border: 2px solid var(--bg); border-radius: 50%; }
+.contact-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.contact-name { font-size: 1.05rem; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.contact-id { font-size: 0.85rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+.contact-actions { display: flex; align-items: center; gap: 12px; }
+.contact-call-btn { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: #fff; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.contact-delete-btn { width: 40px; height: 40px; border-radius: 50%; background: var(--surface); color: var(--text-muted); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.contacts-list.selectable .contact-item { padding: 14px 16px; background: var(--surface); border-radius: var(--radius-sm); margin-bottom: 12px; }
+.contact-checkbox { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+.contact-checkbox.checked { background: var(--accent); border-color: var(--accent); }
+.contact-checkbox .vc-icon { width: 14px; height: 14px; color: #fff; display: none; }
+.contact-checkbox.checked .vc-icon { display: block; }
+.room-page-wrap { display: flex; flex-direction: column; height: 100%; }
+.room-page-header { padding: 0 24px 16px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.room-page-desc { font-size: 0.9rem; color: var(--text-muted); }
+.room-selection-count { font-size: 0.85rem; font-weight: 600; color: var(--accent); background: var(--accent-dim); padding: 6px 12px; border-radius: 20px; }
+.room-start-bar { padding: 16px 24px 24px; flex-shrink: 0; }
+.add-page-wrap { padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 32px; flex: 1; overflow-y: auto; text-align: center; }
+.add-avatar-placeholder { width: 96px; height: 96px; border-radius: 50%; background: var(--accent-dim); color: var(--accent); display: flex; align-items: center; justify-content: center; margin: 0 auto; }
+.add-avatar-placeholder .vc-icon { width: 40px; height: 40px; }
+.add-title { font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+.add-hint { font-size: 0.95rem; color: var(--text-muted); margin-bottom: 32px; }
+.add-input-row { width: 100%; margin-bottom: 24px; }
+.add-id-input { text-align: center; font-family: var(--font-mono); font-size: 2rem; font-weight: 700; letter-spacing: 12px; padding: 20px; background: var(--surface); border-radius: var(--radius); }
+.found-card { display: flex; flex-direction: column; align-items: center; gap: 16px; margin-bottom: 32px; }
+.found-avatar { width: 96px; height: 96px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 2.2rem; font-weight: 700; color: #fff; }
+.found-name { font-size: 1.4rem; font-weight: 700; color: var(--text); margin-top: 8px; }
+.found-id { font-family: var(--font-mono); font-size: 0.9rem; color: var(--text-muted); letter-spacing: 1px; }
+.found-actions { display: flex; flex-direction: column; gap: 16px; width: 100%; }
+.add-error { color: var(--red); font-size: 0.9rem; text-align: center; margin-top: 16px; }
+.profile-wrap { flex: 1; overflow-y: auto; padding: 0 24px 24px; }
+.profile-wrap::-webkit-scrollbar { display: none; }
+.profile-hero { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 24px 0 40px; }
+.profile-avatar { width: 100px; height: 100px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 2.4rem; font-weight: 700; color: #fff; position: relative; }
+.profile-status-dot { position: absolute; bottom: 4px; right: 4px; width: 18px; height: 18px; background: var(--green); border: 3px solid var(--bg); border-radius: 50%; }
+.profile-name { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; color: var(--text); }
+.profile-email { font-size: 0.9rem; color: var(--text-muted); }
+.profile-section { margin-bottom: 24px; }
+.profile-section-label { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); margin-bottom: 12px; padding-left: 4px; }
+.profile-card { background: var(--surface); border-radius: var(--radius); padding: 8px; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; padding: 16px; background: transparent; border: none; width: 100%; cursor: pointer; transition: background 0.2s; border-radius: var(--radius-sm); }
+.setting-row:active { background: var(--surface2); }
+.setting-row-left { display: flex; align-items: center; gap: 16px; }
+.setting-icon-wrap { color: var(--text-muted); display: flex; align-items: center; justify-content: center; }
+.setting-label { font-size: 1rem; font-weight: 500; color: var(--text); }
+.setting-value { font-size: 0.95rem; color: var(--text-muted); font-family: var(--font-mono); }
+.danger-row .setting-label { color: var(--red); }
+.danger-row .setting-icon-wrap { color: var(--red); }
+.toggle-switch { width: 52px; height: 32px; border-radius: 16px; background: var(--surface3); border: none; cursor: pointer; position: relative; transition: background 0.3s; flex-shrink: 0; }
+.toggle-switch[aria-checked="true"] { background: var(--accent); }
+.toggle-knob { position: absolute; width: 24px; height: 24px; background: #fff; border-radius: 50%; top: 4px; left: 4px; transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1); box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+.toggle-switch[aria-checked="true"] .toggle-knob { transform: translateX(20px); }
+#overlay-incoming, #overlay-room-invite { background: rgba(0,0,0,0.85); backdrop-filter: blur(20px); align-items: center; justify-content: center; }
+.incoming-body { position: relative; z-index: 1; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 60px; padding: 40px; }
+.incoming-top { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.incoming-avatar-wrap { position: relative; width: 130px; height: 130px; display: flex; align-items: center; justify-content: center; }
+.incoming-pulse { position: absolute; inset: -20px; border-radius: 50%; border: 2px solid var(--accent-border); animation: inPulse 2s ease-out infinite; }
+.pulse2 { animation-delay: 1s; }
+@keyframes inPulse { 0% { transform: scale(0.8); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+.incoming-avatar { width: 130px; height: 130px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 2.8rem; font-weight: 700; color: #fff; position: relative; z-index: 1; }
+.incoming-caller { font-family: var(--font-display); font-size: 2rem; font-weight: 700; color: #fff; text-align: center; }
+.incoming-label { font-size: 1rem; color: var(--text-muted); }
+.incoming-actions { display: flex; align-items: center; justify-content: center; gap: 40px; }
+.ring-col { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.ring-btn { width: 72px; height: 72px; border-radius: 50%; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform 0.2s; }
+.ring-btn:active { transform: scale(0.9); }
+.ring-icon { width: 32px; height: 32px; color: #fff; }
+.ring-reject { background: var(--red); }
+.ring-accept { background: var(--green); animation: acceptGlow 2s infinite; }
+@keyframes acceptGlow { 0%,100% { box-shadow: 0 0 20px var(--green-dim); } 50% { box-shadow: 0 0 40px rgba(16,185,129,0.4); } }
+.ring-lbl { font-size: 0.9rem; font-weight: 500; color: #fff; }
+#overlay-call { background: var(--bg); flex-direction: column; }
+.video-grid { display: grid; grid-auto-rows: 1fr; grid-template-columns: repeat(auto-fit, minmax(50%, 1fr)); width: 100%; height: 100%; overflow: hidden; }
+.video-full { position: absolute; inset: 0; background: #000; z-index: 1; }
+.video-placeholder { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; color: var(--text-muted); width: 100%; height: 100%; }
+.call-placeholder-avatar { width: 120px; height: 120px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 2.5rem; font-weight: 700; color: #fff; }
+.connecting-dots { display: flex; gap: 8px; }
+.connecting-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: dotBlink 1.4s infinite; }
+.connecting-dots span:nth-child(2) { animation-delay: 0.2s; }
+.connecting-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dotBlink { 0%,80%,100% { opacity: 0.3; } 40% { opacity: 1; } }
+.pip-win { position: absolute; z-index: 10; width: 120px; height: 180px; bottom: 140px; right: 24px; border-radius: 16px; overflow: hidden; background: #111; box-shadow: 0 12px 40px rgba(0,0,0,0.6); cursor: grab; touch-action: none; border: 2px solid rgba(255,255,255,0.1); transition: all 0.3s; }
+.pip-video { width: 100%; height: 100%; }
+.pip-video video { width: 100%; height: 100%; object-fit: cover; }
+.pip-you { position: absolute; bottom: 8px; left: 8px; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); padding: 4px 8px; border-radius: 8px; font-size: 0.75rem; color: #fff; font-weight: 500; z-index: 20; pointer-events: none; }
+.video-full .pip-you { display: none; }
+.call-top-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 20; padding: 40px 24px 20px; background: linear-gradient(to bottom, rgba(0,0,0,0.8) 0%, transparent 100%); display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+.call-top-bar * { pointer-events: auto; }
+.call-header-center { display: flex; flex-direction: column; align-items: center; flex: 1; }
+.call-peer-name { font-family: var(--font-display); font-size: 1.2rem; font-weight: 600; color: #fff; }
+.call-timer { font-family: var(--font-mono); font-size: 0.9rem; color: rgba(255,255,255,0.7); margin-top: 4px; }
+.call-controls-wrapper { position: absolute; bottom: 40px; left: 0; right: 0; z-index: 20; display: flex; justify-content: center; pointer-events: none; transition: opacity 0.3s; }
+.call-controls-wrapper.hidden { opacity: 0; }
+.call-controls { background: rgba(20,20,28,0.85); backdrop-filter: blur(16px); padding: 12px 24px; border-radius: 40px; display: flex; gap: 20px; pointer-events: auto; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+.ctrl-btn { display: flex; flex-direction: column; align-items: center; gap: 8px; background: none; border: none; cursor: pointer; }
+.ctrl-icon-wrap { width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; transition: all 0.2s; color: #fff; }
+.ctrl-btn:active .ctrl-icon-wrap { transform: scale(0.9); }
+.ctrl-btn.muted .ctrl-icon-wrap { background: rgba(255,255,255,0.3); color: var(--bg); }
+.end-icon-wrap { background: var(--red); }
+.ctrl-icon { width: 22px; height: 22px; }
+.ctrl-lbl { font-size: 0.75rem; color: #fff; font-weight: 500; }
+#overlay-room-call { background: #000; }
+.room-call-wrap { width: 100%; height: 100%; display: flex; flex-direction: column; }
+.room-call-header { display: flex; align-items: center; justify-content: space-between; padding: 40px 24px 20px; background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent); position: absolute; top: 0; left: 0; right: 0; z-index: 10; }
+.room-call-info { display: flex; flex-direction: column; align-items: center; flex: 1; }
+.room-call-title { font-family: var(--font-display); font-size: 1.2rem; font-weight: 600; color: #fff; }
+.room-call-timer { font-family: var(--font-mono); font-size: 0.9rem; color: rgba(255,255,255,0.7); margin-top: 4px; }
+.room-video-grid { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(50%, 1fr)); grid-auto-rows: 1fr; background: #000; overflow: hidden; gap: 2px; }
+.room-tile { background: #111; position: relative; overflow: hidden; width: 100%; height: 100%; }
+.room-tile video { width: 100%; height: 100%; object-fit: cover; }
+.remote-state-icons { position: absolute; bottom: 12px; left: 12px; display: flex; gap: 6px; z-index: 10; }
+.remote-state-icon { width: 26px; height: 26px; background: rgba(0,0,0,0.6); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--red); }
+.remote-state-icon[hidden] { display: none !important; }
+.remote-state-icon .vc-icon { width: 14px; height: 14px; }
+.room-tile-name { position: absolute; bottom: 12px; left: 44px; background: rgba(0,0,0,0.6); padding: 4px 10px; border-radius: 8px; font-size: 0.8rem; color: #fff; }
+.toast { position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--text); color: var(--bg); padding: 12px 24px; border-radius: 30px; font-size: 0.95rem; font-weight: 600; opacity: 0; pointer-events: none; z-index: 9999; transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1); box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.contact-item { animation: fadeIn 0.3s ease both; }
+@keyframes flipAnim { 0% { transform: rotateY(0deg) scale(1); } 50% { transform: rotateY(90deg) scale(0.9); } 100% { transform: rotateY(0deg) scale(1); } }
+.pip-win.flipping { animation: flipAnim 0.4s ease; }
+.pip-win video, .pip-win .agora-video-player { transform: scaleX(-1) !important; }
+.video-full video, .video-full .agora-video-player { transform: scaleX(1) !important; }
+#call-local-container video, #call-local-container .agora-video-player, #room-local-container video, #room-local-container .agora-video-player { transform: scaleX(-1) !important; }
+#call-remote-wrap video, #call-remote-wrap .agora-video-player { transform: scaleX(1) !important; }
+#room-remote-grid video, #room-remote-grid .agora-video-player { transform: scaleX(1) !important; }
+</style>
+</head>
+<body>
+<svg id="vc-icons" xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="ic-home" viewBox="0 0 24 24"><path fill="currentColor" d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></symbol>
+  <symbol id="ic-users" viewBox="0 0 24 24"><path fill="currentColor" d="M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></symbol>
+  <symbol id="ic-useradd" viewBox="0 0 24 24"><path fill="currentColor" d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></symbol>
+  <symbol id="ic-person" viewBox="0 0 24 24"><path fill="currentColor" d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></symbol>
+  <symbol id="ic-phone" viewBox="0 0 24 24"><path fill="currentColor" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></symbol>
+  <symbol id="ic-phone-off" viewBox="0 0 24 24"><path fill="currentColor" d="M15.16 13.49l-2.32-2.32a8.002 8.002 0 00-2.68-5.27C8.42 4.33 5.6 4.1 3.42 5.18L5.83 7.6c.37-.12.77-.19 1.17-.19 1.66 0 3 1.34 3 3 0 .4-.07.8-.19 1.17l2.39 2.39c.47-.82.8-1.73.96-2.7zM19.73 20l-2.56-2.56c.93-.95 1.72-2.05 2.3-3.27.3-.62.3-1.34 0-1.97C18.13 10.24 15.23 8.5 12 8.5c-.92 0-1.82.14-2.66.4L7.07 6.63C8.63 6.23 10.29 6 12 6c4.42 0 8.24 2.65 10 6.5C21.12 14.37 20.58 17.34 19.73 20zm.27-20L2.73 0 1.46 1.27l3.26 3.26C3.02 5.75 2 7.76 2 10c0 5.5 10 22 10 22 0 0 4.05-7.12 7.05-15.42l2.68 2.68L23 17.73 20 2z"/></symbol>
+  <symbol id="ic-mic" viewBox="0 0 24 24"><path fill="currentColor" d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm-1-9c0-.55.45-1 1-1s1 .45 1 1v6c0 .55-.45 1-1 1s-1-.45-1-1V5zm6 6c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></symbol>
+  <symbol id="ic-mic-off" viewBox="0 0 24 24"><path fill="currentColor" d="M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3L3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l1.66 1.66c-.71.33-1.5.52-2.31.52-2.76 0-5.3-2.1-5.3-5.1H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c.91-.13 1.77-.45 2.54-.9L19.73 21 21 19.73 4.27 3z"/></symbol>
+  <symbol id="ic-video" viewBox="0 0 24 24"><path fill="currentColor" d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></symbol>
+  <symbol id="ic-video-off" viewBox="0 0 24 24"><path fill="currentColor" d="M21 6.5l-4 4V7c0-.55-.45-1-1-1H9.82L21 17.18V6.5zM3.27 2L2 3.27 4.73 6H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.21 0 .39-.08.54-.18L19.73 21 21 19.73 3.27 2z"/></symbol>
+  <symbol id="ic-flip" viewBox="0 0 24 24"><path fill="currentColor" d="M9 6.17V3L5 7l4 4V7.83c2.37.46 4.15 2.54 4.15 5.05 0 .65-.13 1.27-.37 1.82l1.3 1.3C18.44 15 19 13.58 19 12c0-3.93-2.99-7.15-6.88-7.78L9 6.17zm6.93 11.66C14.4 19.17 12.27 20 10 20c-3.87 0-7-3.13-7-7s3.13-7 7-7v1l4-4-4-4v2C5.37 1 1 5.37 1 11c0 5.63 4.37 10 9.93 10 2.9 0 5.49-1.24 7.33-3.22l-1.33-1.95z"/></symbol>
+  <symbol id="ic-search" viewBox="0 0 24 24"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></symbol>
+  <symbol id="ic-copy" viewBox="0 0 24 24"><path fill="currentColor" d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></symbol>
+  <symbol id="ic-sun" viewBox="0 0 24 24"><path fill="currentColor" d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.41 1.41 1.79-1.8-1.41-1.41-1.79 1.8z"/></symbol>
+  <symbol id="ic-moon" viewBox="0 0 24 24"><path fill="currentColor" d="M10 2c-1.82 0-3.53.5-5 1.35C7.99 5.08 10 8.3 10 12s-2.01 6.92-5 8.65C6.47 21.5 8.18 22 10 22c5.52 0 10-4.48 10-10S15.52 2 10 2z"/></symbol>
+  <symbol id="ic-logout" viewBox="0 0 24 24"><path fill="currentColor" d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24"><path fill="currentColor" d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
+  <symbol id="ic-close" viewBox="0 0 24 24"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+  <symbol id="ic-settings" viewBox="0 0 24 24"><path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></symbol>
+  <symbol id="ic-id" viewBox="0 0 24 24"><path fill="currentColor" d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-8 2.75c1.24 0 2.25 1.01 2.25 2.25S13.24 11.25 12 11.25 9.75 10.24 9.75 9s1.01-2.25 2.25-2.25zM17 17H7v-.75c0-1.67 3.33-2.5 5-2.5s5 .83 5 2.5V17z"/></symbol>
+  <symbol id="ic-delete" viewBox="0 0 24 24"><path fill="currentColor" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></symbol>
+  <symbol id="ic-chevron-right" viewBox="0 0 24 24"><path fill="currentColor" d="M9.29 15.88L13.17 12 9.29 8.12c-.39-.39-.39-1.02 0-1.41.39-.39 1.02-.39 1.41 0l4.59 4.59c.39.39.39 1.02 0 1.41l-4.59 4.59c-.39.39-1.02.39-1.41 0-.38-.39-.38-1.03 0-1.42z"/></symbol>
+  <symbol id="ic-speaker" viewBox="0 0 24 24"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></symbol>
+  <symbol id="ic-more" viewBox="0 0 24 24"><path fill="currentColor" d="M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></symbol>
+</svg>
+
+<div id="app">
+  <div id="screen-auth" class="screen active">
+    <div class="auth-glow"></div>
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="auth-logo"><svg class="vc-icon auth-logo-icon"><use href="#ic-video"/></svg></div>
+        <h1 class="auth-title">Talksy</h1>
+        <p class="auth-sub">Connect anytime, anywhere.</p>
+      </div>
+      <div class="tab-row">
+        <button class="auth-tab active" data-tab="login">Sign In</button>
+        <button class="auth-tab" data-tab="register">Create Account</button>
+      </div>
+      <div id="tab-login" class="auth-form active">
+        <div class="input-group"><input type="email" id="login-email" placeholder="Email address" autocomplete="email" /></div>
+        <div class="input-group"><input type="password" id="login-password" placeholder="Password" autocomplete="current-password" /></div>
+        <button id="btn-login" class="btn-primary">Sign In</button>
+      </div>
+      <div id="tab-register" class="auth-form">
+        <div class="input-group"><input type="text" id="reg-name" placeholder="Display name" /></div>
+        <div class="input-group"><input type="email" id="reg-email" placeholder="Email address" autocomplete="email" /></div>
+        <div class="input-group"><input type="password" id="reg-password" placeholder="Password (min 6 chars)" autocomplete="new-password" /></div>
+        <button id="btn-register" class="btn-primary">Create Account</button>
+      </div>
+      <div id="auth-error" class="auth-error"></div>
+    </div>
+  </div>
+
+  <div id="main-shell" hidden>
+    <header id="app-header">
+      <div class="hdr-title" id="hdr-title">Contacts</div>
+      <div class="hdr-actions" id="hdr-actions"></div>
+    </header>
+    <div id="pages-wrap">
+      <section id="page-home" class="page active">
+        <div class="search-bar-wrap">
+          <div class="search-input-row">
+            <svg class="vc-icon search-ico"><use href="#ic-search"/></svg>
+            <input type="text" id="contact-search" placeholder="Search contacts" />
+          </div>
+        </div>
+        <div id="contacts-list" class="contacts-list">
+          <div class="empty-state" id="contacts-empty">
+            <svg class="vc-icon empty-ico"><use href="#ic-users"/></svg>
+            <p class="empty-title">No contacts yet</p>
+            <p class="empty-sub">Add someone to start calling</p>
+          </div>
+        </div>
+      </section>
+      <section id="page-room" class="page">
+        <div class="room-page-wrap">
+          <div class="room-page-header">
+            <p class="room-page-desc">Select contacts for a team meeting</p>
+            <div class="room-selection-count" id="room-sel-count" style="display:none"><span id="room-sel-num">0</span> selected</div>
+          </div>
+          <div id="room-contacts-list" class="contacts-list selectable">
+            <div class="empty-state" id="room-empty">
+              <svg class="vc-icon empty-ico"><use href="#ic-users"/></svg>
+              <p class="empty-title">No contacts found</p>
+            </div>
+          </div>
+          <div class="room-start-bar" id="room-start-bar" style="display:none">
+            <button id="btn-start-room" class="btn-primary">Start Meeting</button>
+          </div>
+        </div>
+      </section>
+      <section id="page-add" class="page">
+        <div class="add-page-wrap">
+          <div class="add-search-card" style="width: 100%;">
+            <div class="add-avatar-placeholder"><svg class="vc-icon"><use href="#ic-person"/></svg></div>
+            <h2 class="add-title" style="margin-top: 16px;">Add using ID</h2>
+            <p class="add-hint">Enter a 6-digit ID to add or connect</p>
+            <div class="add-input-row">
+              <input type="tel" id="add-id-input" placeholder="000 000" maxlength="7" class="add-id-input" inputmode="numeric" />
+            </div>
+            <button id="btn-find-contact" class="btn-primary" style="margin-top:8px;">Continue</button>
+          </div>
+          <div id="add-result" style="display:none; width:100%;">
+            <div class="found-card">
+              <h2 class="add-title">User Found!</h2>
+              <div class="found-avatar" id="found-avatar"></div>
+              <div style="text-align:center;">
+                <p class="found-name" id="found-name"></p>
+                <p class="found-id" id="found-id-display"></p>
+              </div>
+            </div>
+            <div class="found-actions">
+              <button id="btn-save-contact" class="btn-primary"><svg class="vc-icon"><use href="#ic-useradd"/></svg> Save Contact</button>
+              <button id="btn-call-found" class="btn-secondary"><svg class="vc-icon"><use href="#ic-video"/></svg> Start Call</button>
+            </div>
+          </div>
+          <div id="add-error" class="add-error" style="display:none"></div>
+        </div>
+      </section>
+      <section id="page-profile" class="page">
+        <div class="profile-wrap">
+          <div class="profile-hero">
+            <div class="profile-avatar" id="profile-avatar"><div class="profile-status-dot"></div></div>
+            <div style="text-align:center; margin-top:8px;">
+              <p class="profile-name" id="profile-name"></p>
+              <p class="profile-email" id="profile-email"></p>
+            </div>
+          </div>
+          <div class="profile-section">
+            <p class="profile-section-label">Personal Info</p>
+            <div class="profile-card">
+              <div class="setting-row">
+                <span class="setting-label">Calling ID</span>
+                <span class="setting-value" id="profile-id-display" style="color:var(--green);">——</span>
+              </div>
+            </div>
+          </div>
+          <div class="profile-section">
+            <p class="profile-section-label">Settings</p>
+            <div class="profile-card">
+              <div class="setting-row">
+                <div class="setting-row-left">
+                  <div class="setting-icon-wrap"><svg class="vc-icon" id="theme-icon"><use href="#ic-moon"/></svg></div>
+                  <span class="setting-label">Light Mode</span>
+                </div>
+                <button class="toggle-switch" id="theme-toggle" aria-label="Toggle theme" role="switch" aria-checked="false"><span class="toggle-knob"></span></button>
+              </div>
+              <button id="btn-logout" class="setting-row danger-row">
+                <div class="setting-row-left">
+                  <div class="setting-icon-wrap"><svg class="vc-icon"><use href="#ic-logout"/></svg></div>
+                  <span class="setting-label">Sign Out</span>
+                </div>
+                <svg class="vc-icon" style="color:var(--border2);"><use href="#ic-chevron-right"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <nav id="bottom-nav">
+      <button class="nav-item active" data-page="home">
+        <svg class="vc-icon nav-icon"><use href="#ic-home"/></svg><span>Contacts</span>
+      </button>
+      <button class="nav-item" data-page="room">
+        <svg class="vc-icon nav-icon"><use href="#ic-users"/></svg><span>Rooms</span>
+      </button>
+      <button class="nav-item nav-item-add" data-page="add">
+        <div class="nav-add-bubble"><svg class="vc-icon nav-icon" style="color:#fff;"><use href="#ic-video"/></svg></div>
+      </button>
+      <button class="nav-item" data-page="profile">
+        <svg class="vc-icon nav-icon"><use href="#ic-person"/></svg><span>Profile</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="overlay-incoming" class="overlay" hidden>
+    <div class="incoming-body">
+      <div class="incoming-top">
+        <div class="incoming-avatar-wrap">
+          <div class="incoming-pulse"></div>
+          <div class="incoming-pulse pulse2"></div>
+          <div class="incoming-avatar" id="incoming-avatar"></div>
+        </div>
+        <div>
+          <p class="incoming-caller" id="incoming-caller-name">Unknown</p>
+          <p class="incoming-label" style="text-align:center; margin-top:8px;">Incoming video call</p>
+        </div>
+      </div>
+      <div class="incoming-actions">
+        <div class="ring-col"><button id="btn-reject" class="ring-btn ring-reject"><svg class="vc-icon ring-icon rotate-phone"><use href="#ic-phone"/></svg></button><span class="ring-lbl">Decline</span></div>
+        <div class="ring-col"><button id="btn-accept" class="ring-btn ring-accept"><svg class="vc-icon ring-icon"><use href="#ic-phone"/></svg></button><span class="ring-lbl">Accept</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="overlay-room-invite" class="overlay" hidden>
+    <div class="incoming-body">
+      <div class="incoming-top">
+        <div class="incoming-avatar-wrap">
+          <div class="incoming-pulse" style="border-color:var(--accent-border);"></div>
+          <div class="incoming-pulse pulse2" style="border-color:var(--accent-border);"></div>
+          <div class="incoming-avatar" id="room-invite-avatar"></div>
+        </div>
+        <div>
+          <p class="incoming-caller" id="room-invite-host">Someone</p>
+          <p class="incoming-label" style="text-align:center; margin-top:8px;">Invited you to a room call</p>
+        </div>
+      </div>
+      <div class="incoming-actions">
+        <div class="ring-col"><button id="btn-decline-room" class="ring-btn ring-reject"><svg class="vc-icon ring-icon rotate-phone"><use href="#ic-phone"/></svg></button><span class="ring-lbl">Decline</span></div>
+        <div class="ring-col"><button id="btn-join-room" class="ring-btn ring-accept" style="animation-name:none; background:var(--accent);"><svg class="vc-icon ring-icon"><use href="#ic-video"/></svg></button><span class="ring-lbl">Join</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="overlay-call" class="overlay" hidden>
+    <div id="call-remote-wrap" class="video-grid video-full">
+      <div class="video-placeholder" id="call-remote-placeholder">
+        <div class="call-placeholder-avatar" id="call-placeholder-avatar"></div>
+        <span id="call-placeholder-name" style="font-size:1.1rem; font-weight:600;">Connecting</span>
+        <div class="connecting-dots"><span></span><span></span><span></span></div>
+      </div>
+    </div>
+    <div id="call-local-pip" class="pip-win">
+      <div id="call-local-container" class="pip-video"></div>
+      <span class="pip-you">You</span>
+    </div>
+    <div class="call-top-bar">
+      <button class="hdr-icon-btn" style="background:transparent; color:#fff;" onclick="document.getElementById('btn-end-call').click()"><svg class="vc-icon"><use href="#ic-chevron-right" style="transform:rotate(180deg);"/></svg></button>
+      <div class="call-header-center">
+        <p class="call-peer-name" id="call-peer-name">—</p>
+        <span class="call-timer" id="call-timer">00:00</span>
+      </div>
+      <button id="btn-invite-1on1" class="hdr-icon-btn" style="background:transparent; color:#fff;"><svg class="vc-icon"><use href="#ic-useradd"/></svg></button>
+    </div>
+    <div class="call-controls-wrapper" id="call-controls-wrapper">
+      <div class="call-controls" id="call-controls">
+        <button id="btn-toggle-mic" class="ctrl-btn"><div class="ctrl-icon-wrap"><svg class="vc-icon ctrl-icon" id="ctrl-mic-icon"><use href="#ic-mic"/></svg></div><span class="ctrl-lbl">Mute</span></button>
+        <button id="btn-toggle-cam" class="ctrl-btn"><div class="ctrl-icon-wrap"><svg class="vc-icon ctrl-icon" id="ctrl-cam-icon"><use href="#ic-video"/></svg></div><span class="ctrl-lbl">Camera</span></button>
+        <button class="ctrl-btn"><div class="ctrl-icon-wrap"><svg class="vc-icon ctrl-icon"><use href="#ic-speaker"/></svg></div><span class="ctrl-lbl">Speaker</span></button>
+        <button id="btn-flip-cam" class="ctrl-btn"><div class="ctrl-icon-wrap"><svg class="vc-icon ctrl-icon"><use href="#ic-more"/></svg></div><span class="ctrl-lbl">More</span></button>
+        <button id="btn-end-call" class="ctrl-btn ctrl-end"><div class="ctrl-icon-wrap end-icon-wrap"><svg class="vc-icon ctrl-icon rotate-phone"><use href="#ic-phone"/></svg></div><span class="ctrl-lbl">End Call</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="overlay-room-call" class="overlay" hidden>
+    <div class="room-call-wrap">
+      <div class="room-call-header">
+        <button class="hdr-icon-btn" style="background:transparent; color:#fff;" onclick="document.getElementById('btn-leave-room').click()"><svg class="vc-icon"><use href="#ic-chevron-right" style="transform:rotate(180deg);"/></svg></button>
+        <div class="room-call-info">
+          <span class="room-call-title">Team Meeting</span>
+          <span class="room-call-timer" id="room-timer">00:00</span>
+        </div>
+        <button id="btn-invite-room" class="hdr-icon-btn" style="background:transparent; color:#fff;"><svg class="vc-icon"><use href="#ic-useradd"/></svg></button>
+      </div>
+      <div class="room-video-grid" id="room-remote-grid"></div>
+      <div class="call-controls-wrapper">
+        <div class="call-controls">
+          <button id="btn-room-mic" class="ctrl-btn"><div class="ctrl-icon-wrap"><svg class="vc-icon ctrl-icon" id="room-mic-icon"><use href="#ic-mic"/></svg></div><span class="ctrl-lbl">Mute</span></button>
+          <button id="btn-room-cam" class="ctrl-btn"><div class="ctrl-icon-wrap"><svg class="vc-icon ctrl-icon" id="room-cam-icon"><use href="#ic-video"/></svg></div><span class="ctrl-lbl">Camera</span></button>
+          <button class="ctrl-btn"><div class="ctrl-icon-wrap"><svg class="vc-icon ctrl-icon"><use href="#ic-speaker"/></svg></div><span class="ctrl-lbl">Speaker</span></button>
+          <button id="btn-room-flip" class="ctrl-btn"><div class="ctrl-icon-wrap"><svg class="vc-icon ctrl-icon"><use href="#ic-more"/></svg></div><span class="ctrl-lbl">More</span></button>
+          <button id="btn-leave-room" class="ctrl-btn ctrl-end"><div class="ctrl-icon-wrap end-icon-wrap"><svg class="vc-icon ctrl-icon rotate-phone"><use href="#ic-phone"/></svg></div><span class="ctrl-lbl">End Call</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="overlay-invite" class="overlay" hidden style="background: rgba(0,0,0,0.85); z-index: 999; justify-content: flex-end;">
+    <div style="background: var(--surface); border-radius: 30px 30px 0 0; padding: 32px 24px; display: flex; flex-direction: column; gap: 20px; max-height: 80vh;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="font-family: var(--font-display); font-size:1.4rem; font-weight:700;">Add to Call</h3>
+        <button id="btn-close-invite" class="hdr-icon-btn"><svg class="vc-icon"><use href="#ic-close"/></svg></button>
+      </div>
+      <input type="tel" id="invite-code-input" placeholder="Enter 6-digit ID" class="add-id-input" maxlength="7" style="font-size: 1.4rem; padding:16px;" />
+      <div id="invite-contacts-list" class="contacts-list" style="flex:1; overflow-y:auto; min-height: 200px; padding:0;"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDsnLAh_C28Og_1ahcUd8IbHK9-rYVKvA4",
+  authDomain: "starmaker-calls.firebaseapp.com",
+  projectId: "starmaker-calls",
+  storageBucket: "starmaker-calls.firebasestorage.app",
+  messagingSenderId: "762728734680",
+  appId: "1:762728734680:web:af856825d3ee09a304dcad"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const AGORA_APP_ID = '0810267927b4400490af954557a44417';
+
+async function registerUser(email, password, displayName) {
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, password);
+    await updateProfile(cred.user, { displayName });
+    return { user: cred.user };
+  } catch (e) {
+    return { error: friendlyError(e.code) };
+  }
+}
+async function loginUser(email, password) {
+  try {
+    const cred = await signInWithEmailAndPassword(auth, email, password);
+    return { user: cred.user };
+  } catch (e) {
+    return { error: friendlyError(e.code) };
+  }
+}
+async function logoutUser() { await signOut(auth); }
+function friendlyError(code) {
+  const map = {
+    'auth/user-not-found': 'No account found with this email.',
+    'auth/wrong-password': 'Incorrect password.',
+    'auth/invalid-credential': 'Invalid email or password.',
+    'auth/email-already-in-use': 'This email is already registered.',
+    'auth/weak-password': 'Password must be at least 6 characters.',
+    'auth/invalid-email': 'Please enter a valid email address.',
+    'auth/too-many-requests': 'Too many attempts. Try again later.'
+  };
+  return map[code] || 'Something went wrong. Please try again.';
+}
+async function getOrCreateUser(firebaseUser) {
+  const ref = doc(db, 'users', firebaseUser.uid);
+  const snap = await getDoc(ref);
+  if (snap.exists()) return snap.data();
+  const callingId = await generateUniqueCallingId();
+  const userData = {
+    uid: firebaseUser.uid,
+    email: firebaseUser.email,
+    displayName: firebaseUser.displayName || firebaseUser.email.split('@')[0],
+    callingId
+  };
+  await runTransaction(db, async (tx) => {
+    const idRef = doc(db, 'callingIds', String(callingId));
+    tx.set(ref, userData);
+    tx.set(idRef, { uid: firebaseUser.uid, callingId });
+  });
+  return userData;
+}
+async function generateUniqueCallingId() {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const id = Math.floor(100000 + Math.random() * 900000);
+    const idSnap = await getDoc(doc(db, 'callingIds', String(id)));
+    if (!idSnap.exists()) return id;
+  }
+  throw new Error('Could not generate ID.');
+}
+async function getUserByCallingId(callingId) {
+  const idSnap = await getDoc(doc(db, 'callingIds', String(callingId)));
+  if (!idSnap.exists()) return null;
+  const { uid } = idSnap.data();
+  const snap = await getDoc(doc(db, 'users', uid));
+  return snap.exists() ? snap.data() : null;
+}
+async function saveContact(myUid, contact) {
+  const ref = doc(db, 'users', myUid, 'contacts', contact.uid);
+  await setDoc(ref, {
+    uid: contact.uid,
+    callingId: contact.callingId,
+    displayName: contact.displayName || 'Unknown',
+    savedAt: Date.now()
+  });
+}
+async function removeContact(myUid, contactUid) {
+  await deleteDoc(doc(db, 'users', myUid, 'contacts', contactUid));
+}
+function listenContacts(myUid, callback) {
+  const ref = collection(db, 'users', myUid, 'contacts');
+  return onSnapshot(ref, (snap) => {
+    const contacts = [];
+    snap.forEach(d => contacts.push(d.data()));
+    contacts.sort((a, b) => a.displayName.localeCompare(b.displayName));
+    callback(contacts);
+  });
+}
+
+let activeCallId = null;
+let callDocUnsub = null;
+let callbacks = {};
+let callEnded = false;
+const agoraState = { client: null, localAudioTrack: null, localVideoTrack: null, channelName: null };
+
+async function initAgoraClient() {
+  const AgoraRTC = window.AgoraRTC;
+  if (!AgoraRTC) throw new Error('Agora SDK not loaded');
+  AgoraRTC.setLogLevel(4);
+  return AgoraRTC.createClient({ mode: 'rtc', codec: 'h264' });
+}
+async function cleanupCall() {
+  if (callDocUnsub) { callDocUnsub(); callDocUnsub = null; }
+  if (agoraState.localAudioTrack) { agoraState.localAudioTrack.stop(); agoraState.localAudioTrack.close(); agoraState.localAudioTrack = null; }
+  if (agoraState.localVideoTrack) { agoraState.localVideoTrack.stop(); agoraState.localVideoTrack.close(); agoraState.localVideoTrack = null; }
+  if (agoraState.client) { try { await agoraState.client.leave(); } catch (_) {} agoraState.client = null; }
+  agoraState.channelName = null;
+  activeCallId = null;
+  callEnded = false;
+  $('call-remote-wrap').innerHTML = '<div class="video-placeholder" id="call-remote-placeholder"><div class="call-placeholder-avatar" id="call-placeholder-avatar"></div><span id="call-placeholder-name" style="font-size:1.1rem; font-weight:600;">Connecting</span><div class="connecting-dots"><span></span><span></span><span></span></div></div>';
+}
+function bindCallingEvents(client, remoteContainer) {
+  client.on('user-published', async (user, mediaType) => {
+    await client.subscribe(user, mediaType);
+    let tile = document.getElementById(`rtile-${user.uid}`);
+    if (!tile) {
+      tile = document.createElement('div');
+      tile.id = `rtile-${user.uid}`;
+      tile.className = 'room-tile';
+      tile.innerHTML = `
+        <div id="rvideo-${user.uid}" style="width:100%; height:100%;"></div>
+        <div class="remote-state-icons">
+          <div id="mutestate-${user.uid}" class="remote-state-icon" hidden>${svgUse('ic-mic-off')}</div>
+          <div id="camstate-${user.uid}" class="remote-state-icon" hidden>${svgUse('ic-video-off')}</div>
+        </div>`;
+      remoteContainer.appendChild(tile);
+    }
+    const ph = document.getElementById('call-remote-placeholder');
+    if (ph) ph.style.display = 'none';
+    
+    if (mediaType === 'video') {
+      user.videoTrack.play(`rvideo-${user.uid}`, { mirror: false });
+      const camI = document.getElementById(`camstate-${user.uid}`);
+      if(camI) camI.hidden = true;
+      callbacks.onConnected?.();
+    }
+    if (mediaType === 'audio') {
+      user.audioTrack?.play();
+      const mutI = document.getElementById(`mutestate-${user.uid}`);
+      if(mutI) mutI.hidden = true;
+    }
+  });
+  client.on('user-unpublished', (user, mediaType) => {
+    if (mediaType === 'video') { const el = document.getElementById(`camstate-${user.uid}`); if(el) el.hidden = false; }
+    if (mediaType === 'audio') { const el = document.getElementById(`mutestate-${user.uid}`); if(el) el.hidden = false; }
+  });
+  client.on('user-left', (user) => {
+    const tile = document.getElementById(`rtile-${user.uid}`);
+    if (tile) tile.remove();
+    if (remoteContainer.querySelectorAll('.room-tile').length === 0) {
+      if (!callEnded) { callEnded = true; callbacks.onEnded?.(); }
+    }
+  });
+}
+async function startCall(callerId, receiverId, callerNumericId, localContainer, remoteContainer, cbs) {
+  callbacks = cbs; callEnded = false; await cleanupCall();
+  try {
+    const callId = `${callerId}_${Date.now()}`;
+    activeCallId = callId;
+    const client = await initAgoraClient();
+    agoraState.client = client;
+    const channelName = `ch${callId.replace(/[^a-zA-Z0-9]/g, '').substring(0, 20)}`;
+    agoraState.channelName = channelName;
+    bindCallingEvents(client, remoteContainer);
+    await client.join(AGORA_APP_ID, channelName, null, callerNumericId);
+    const [audioTrack, videoTrack] = await window.AgoraRTC.createMicrophoneAndCameraTracks(
+      { AEC: true, AGC: true, ANS: true, encoderConfig: { sampleRate: 48000, stereo: true, bitrate: 128 } },
+      { encoderConfig: { width: 1280, height: 720, frameRate: 30, bitrateMin: 800, bitrateMax: 2000 }, optimizationMode: 'detail' }
+    );
+    agoraState.localAudioTrack = audioTrack; agoraState.localVideoTrack = videoTrack;
+    videoTrack.play(localContainer, { mirror: false });
+    await client.publish([audioTrack, videoTrack]);
+    const callRef = doc(db, 'calls', callId);
+    await setDoc(callRef, { callId, callerId, receiverId, channelName, callerUid: callerNumericId, status: 'ringing', createdAt: Date.now() });
+    await setDoc(doc(db, 'calls', `incoming_${receiverId}`), { callId, callerId, receiverId, channelName, callerUid: callerNumericId, status: 'ringing', createdAt: Date.now() });
+    callDocUnsub = onSnapshot(callRef, (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.data();
+      if ((data.status === 'rejected' || data.status === 'ended') && !callEnded) { callEnded = true; cleanupCall(); callbacks.onEnded?.(); }
+    });
+    return {};
+  } catch (e) { await cleanupCall(); return { error: e.message || 'Failed to start call' }; }
+}
+function listenForIncomingCall(uid, callback) {
+  return onSnapshot(doc(db, 'calls', `incoming_${uid}`), async (snap) => {
+    if (!snap.exists()) { callback(null); return; }
+    const data = snap.data();
+    if (data.status === 'ringing' && data.receiverId === uid) { activeCallId = data.callId; callback(data); }
+  });
+}
+async function acceptCall(localContainer, remoteContainer, cbs) {
+  callbacks = cbs; callEnded = false;
+  try {
+    if (!activeCallId) throw new Error('No call found');
+    const callRef = doc(db, 'calls', activeCallId);
+    const snap = await getDoc(callRef);
+    if (!snap.exists()) throw new Error('Call no longer exists');
+    const { channelName, receiverId } = snap.data();
+    await updateDoc(callRef, { status: 'active' });
+    const client = await initAgoraClient();
+    agoraState.client = client;
+    agoraState.channelName = channelName;
+    const rSnap = await getDoc(doc(db, 'users', receiverId));
+    const rUid = rSnap.data()?.callingId;
+    bindCallingEvents(client, remoteContainer);
+    await client.join(AGORA_APP_ID, channelName, null, rUid);
+    const [audioTrack, videoTrack] = await window.AgoraRTC.createMicrophoneAndCameraTracks(
+      { AEC: true, AGC: true, ANS: true, encoderConfig: { sampleRate: 48000, stereo: true, bitrate: 128 } },
+      { encoderConfig: { width: 1280, height: 720, frameRate: 30, bitrateMin: 800, bitrateMax: 2000 }, optimizationMode: 'detail' }
+    );
+    agoraState.localAudioTrack = audioTrack; agoraState.localVideoTrack = videoTrack;
+    videoTrack.play(localContainer, { mirror: false });
+    await client.publish([audioTrack, videoTrack]);
+    callDocUnsub = onSnapshot(callRef, (s) => {
+      if (!s.exists()) return;
+      if (s.data().status === 'ended' && !callEnded) { callEnded = true; cleanupCall(); callbacks.onEnded?.(); }
+    });
+    try { await deleteDoc(doc(db, 'calls', `incoming_${receiverId}`)); } catch (_) {}
+    return {};
+  } catch (e) { await cleanupCall(); return { error: e.message || 'Failed to accept call' }; }
+}
+async function rejectCall() { if (activeCallId) { try { await updateDoc(doc(db, 'calls', activeCallId), { status: 'rejected' }); } catch (_) {} } await cleanupCall(); }
+async function endCall() { callEnded = true; if (activeCallId) { try { await updateDoc(doc(db, 'calls', activeCallId), { status: 'ended' }); } catch (_) {} } await cleanupCall(); }
+
+const roomState = { client: null, localAudioTrack: null, localVideoTrack: null, activeRoomId: null, channelName: null };
+let roomCbs = {};
+async function cleanupRoomTracks() {
+  if (roomState.localAudioTrack) { roomState.localAudioTrack.stop(); roomState.localAudioTrack.close(); roomState.localAudioTrack = null; }
+  if (roomState.localVideoTrack) { roomState.localVideoTrack.stop(); roomState.localVideoTrack.close(); roomState.localVideoTrack = null; }
+  if (roomState.client) { try { await roomState.client.leave(); } catch (_) {} roomState.client = null; }
+  roomState.channelName = null;
+  $('room-remote-grid').innerHTML = '';
+}
+async function joinChannel(channelName, userCallingId, localContainer, remoteGrid) {
+  const client = await initAgoraClient();
+  roomState.client = client;
+  roomState.channelName = channelName;
+  client.on('user-published', async (user, mediaType) => {
+    await client.subscribe(user, mediaType);
+    let tile = document.getElementById(`rtile-${user.uid}`);
+    if (!tile) {
+      tile = document.createElement('div');
+      tile.id = `rtile-${user.uid}`;
+      tile.className = 'room-tile';
+      tile.innerHTML = `
+        <div id="rvideo-${user.uid}" style="width:100%; height:100%;"></div>
+        <div class="room-tile-name" id="rname-${user.uid}">User ${user.uid}</div>
+        <div class="remote-state-icons">
+          <div id="mutestate-${user.uid}" class="remote-state-icon" hidden>${svgUse('ic-mic-off')}</div>
+          <div id="camstate-${user.uid}" class="remote-state-icon" hidden>${svgUse('ic-video-off')}</div>
+        </div>`;
+      remoteGrid.appendChild(tile);
+    }
+    if (mediaType === 'video') {
+      user.videoTrack.play(`rvideo-${user.uid}`, { mirror: false });
+      const camI = document.getElementById(`camstate-${user.uid}`);
+      if(camI) camI.hidden = true;
+      roomCbs.onUserJoined?.();
+    }
+    if (mediaType === 'audio') {
+      user.audioTrack?.play();
+      const mutI = document.getElementById(`mutestate-${user.uid}`);
+      if(mutI) mutI.hidden = true;
+    }
+  });
+  client.on('user-unpublished', (user, mediaType) => {
+    if (mediaType === 'video') { const el = document.getElementById(`camstate-${user.uid}`); if(el) el.hidden = false; }
+    if (mediaType === 'audio') { const el = document.getElementById(`mutestate-${user.uid}`); if(el) el.hidden = false; }
+  });
+  client.on('user-left', (user) => { const tile = document.getElementById(`rtile-${user.uid}`); if (tile) tile.remove(); roomCbs.onUserLeft?.(); });
+  await client.join(AGORA_APP_ID, channelName, null, userCallingId);
+  const [audioTrack, videoTrack] = await window.AgoraRTC.createMicrophoneAndCameraTracks(
+    { AEC: true, AGC: true, ANS: true, encoderConfig: { sampleRate: 48000, stereo: true, bitrate: 128 } },
+    { encoderConfig: { width: 1280, height: 720, frameRate: 30, bitrateMin: 800, bitrateMax: 2000 }, optimizationMode: 'detail' }
+  );
+  roomState.localAudioTrack = audioTrack; roomState.localVideoTrack = videoTrack;
+  
+  let localTile = document.createElement('div');
+  localTile.className = 'room-tile';
+  localTile.innerHTML = `<div id="room-local-inner" style="width:100%; height:100%;"></div><div class="room-tile-name">You</div>`;
+  remoteGrid.appendChild(localTile);
+  videoTrack.play('room-local-inner', { mirror: false });
+  
+  await client.publish([audioTrack, videoTrack]);
+}
+async function createAndStartRoom(hostId, hostCallingId, invitedContacts, localContainer, remoteGrid, cbs) {
+  roomCbs = cbs; await cleanupRoomTracks();
+  const roomId = `room_${hostId}_${Date.now()}`;
+  const channelName = `r${roomId.replace(/[^a-zA-Z0-9]/g, '').substring(0, 18)}`;
+  await setDoc(doc(db, 'rooms', roomId), { roomId, hostId, channelName, status: 'active', createdAt: Date.now() });
+  roomState.activeRoomId = roomId;
+  for (const contact of invitedContacts) {
+    await setDoc(doc(db, 'roomInvites', `invite_${contact.uid}`), { roomId, hostId, channelName, hostName: cbs.hostName || 'Someone', status: 'pending', createdAt: Date.now() }).catch(() => {});
+  }
+  await joinChannel(channelName, hostCallingId, localContainer, remoteGrid);
+  return { roomId, channelName };
+}
+async function acceptRoomInvite(uid, inviteData, localContainer, remoteGrid, cbs) {
+  roomCbs = cbs; roomState.activeRoomId = inviteData.roomId; await cleanupRoomTracks();
+  try { await deleteDoc(doc(db, 'roomInvites', `invite_${uid}`)); } catch (_) {}
+  const snap = await getDoc(doc(db, 'users', uid));
+  await joinChannel(inviteData.channelName, snap.data().callingId, localContainer, remoteGrid);
+}
+async function leaveRoom(uid) {
+  if (roomState.activeRoomId) { try { await deleteDoc(doc(db, 'roomInvites', `invite_${uid}`)); } catch (_) {} }
+  roomState.activeRoomId = null; await cleanupRoomTracks();
+}
+async function declineRoomInvite(uid) { try { await deleteDoc(doc(db, 'roomInvites', `invite_${uid}`)); } catch (_) {} }
+function listenForRoomInvite(uid, callback) {
+  return onSnapshot(doc(db, 'roomInvites', `invite_${uid}`), (snap) => {
+    if (!snap.exists()) { callback(null); return; }
+    const data = snap.data();
+    if (data.status === 'pending') callback(data);
+    else callback(null);
+  });
+}
+
+let currentUser = null;
+let currentUserData = null;
+let savedContacts = [];
+let contactsUnsub = null;
+let incomingCallUnsub = null;
+let roomInviteUnsub = null;
+let callTimerInterval = null;
+let roomTimerInterval = null;
+let callSeconds = 0;
+let roomSeconds = 0;
+let micMuted = false;
+let camOff = false;
+let roomMicMuted = false;
+let roomCamOff = false;
+let pipSwapped = false;
+let controlsHideTimer = null;
+let ringtone = null;
+let currentPage = 'home';
+let selectedRoomContacts = new Set();
+let pendingRoomInvite = null;
+let foundContact = null;
+let searchQuery = '';
+
+const $ = id => document.getElementById(id);
+const AVATAR_COLORS = ['#7C3AED','#4F46E5','#0EA5E9','#10B981','#F59E0B','#EF4444','#EC4899','#8B5CF6'];
+function avatarColor(name) { return name ? AVATAR_COLORS[Math.abs(name.charCodeAt(0) - 65) % AVATAR_COLORS.length] : AVATAR_COLORS[0]; }
+function initials(name) { if (!name) return '?'; const parts = name.trim().split(' ').filter(Boolean); return parts.length === 1 ? parts[0][0].toUpperCase() : (parts[0][0] + parts[parts.length - 1][0]).toUpperCase(); }
+function svgUse(id) { return `<svg class="vc-icon"><use href="#${id}"></use></svg>`; }
+function setAvatar(el, name) { el.style.background = avatarColor(name); el.textContent = initials(name); }
+function showToast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(showToast._t); showToast._t = setTimeout(() => t.classList.remove('show'), 2800); }
+function showOverlay(id) { document.querySelectorAll('.overlay').forEach(o => o.hidden = true); $(id).hidden = false; }
+function hideAllOverlays() { document.querySelectorAll('.overlay').forEach(o => o.hidden = true); }
+function showPage(name) {
+  currentPage = name;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  $(`page-${name}`).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(btn => btn.classList.toggle('active', btn.dataset.page === name));
+  const title = $('hdr-title');
+  if (name === 'home') {
+    title.textContent = 'Contacts';
+    $('hdr-actions').innerHTML = `<button class="hdr-icon-btn" onclick="document.getElementById('contact-search').focus()"><svg class="vc-icon"><use href="#ic-search"/></svg></button>`;
+  } else if (name === 'room') { 
+    title.textContent = 'Rooms'; $('hdr-actions').innerHTML = ''; renderRoomContacts();
+  } else if (name === 'add') { 
+    title.textContent = 'Add Contact'; $('hdr-actions').innerHTML = ''; $('add-id-input').value = ''; $('add-result').style.display = 'none'; $('add-error').style.display = 'none'; foundContact = null;
+  } else if (name === 'profile') { 
+    title.textContent = 'Profile'; $('hdr-actions').innerHTML = ''; renderProfile(); 
+  }
+}
+function renderProfile() {
+  if (!currentUserData) return;
+  setAvatar($('profile-avatar'), currentUserData.displayName);
+  $('profile-name').textContent = currentUserData.displayName || '';
+  $('profile-email').textContent = currentUser?.email || '';
+  $('profile-id-display').textContent = formatId(currentUserData.callingId);
+}
+function formatId(id) { const s = String(id); return s.length === 6 ? s.slice(0, 3) + ' ' + s.slice(3) : s; }
+function renderContacts(query) {
+  const list = $('contacts-list'); const empty = $('contacts-empty');
+  const filtered = query ? savedContacts.filter(c => c.displayName.toLowerCase().includes(query.toLowerCase()) || String(c.callingId).includes(query)) : savedContacts;
+  list.querySelectorAll('.contact-item').forEach(el => el.remove());
+  if (filtered.length === 0) { empty.style.display = 'flex'; return; }
+  empty.style.display = 'none';
+  filtered.forEach((contact, i) => {
+    const item = document.createElement('div');
+    item.className = 'contact-item'; item.style.animationDelay = `${i * 20}ms`;
+    item.innerHTML = `<div class="contact-avatar"><div class="contact-status-dot"></div></div><div class="contact-info"><p class="contact-name">${escHtml(contact.displayName)}</p><p class="contact-id">ID: ${formatId(contact.callingId)}</p></div><div class="contact-actions"><button class="contact-call-btn" title="Call">${svgUse('ic-video')}</button><button class="contact-delete-btn" title="Remove">${svgUse('ic-delete')}</button></div>`;
+    setAvatar(item.querySelector('.contact-avatar'), contact.displayName);
+    item.querySelector('.contact-call-btn').addEventListener('click', e => { e.stopPropagation(); initiateCall(contact); });
+    item.querySelector('.contact-delete-btn').addEventListener('click', e => { e.stopPropagation(); handleDeleteContact(contact); });
+    list.appendChild(item);
+  });
+}
+function renderRoomContacts() {
+  const list = $('room-contacts-list'); const empty = $('room-empty');
+  list.querySelectorAll('.contact-item').forEach(el => el.remove());
+  if (savedContacts.length === 0) { empty.style.display = 'flex'; updateRoomStartBar(); return; }
+  empty.style.display = 'none';
+  savedContacts.forEach((contact, i) => {
+    const isSelected = selectedRoomContacts.has(contact.uid);
+    const item = document.createElement('div');
+    item.className = 'contact-item'; item.dataset.uid = contact.uid;
+    item.innerHTML = `<div class="contact-checkbox ${isSelected ? 'checked' : ''}">${svgUse('ic-check')}</div><div class="contact-avatar"></div><div class="contact-info"><p class="contact-name">${escHtml(contact.displayName)}</p><p class="contact-id">ID: ${formatId(contact.callingId)}</p></div>`;
+    setAvatar(item.querySelector('.contact-avatar'), contact.displayName);
+    item.addEventListener('click', () => {
+      if (selectedRoomContacts.has(contact.uid)) { selectedRoomContacts.delete(contact.uid); item.querySelector('.contact-checkbox').classList.remove('checked'); }
+      else { selectedRoomContacts.add(contact.uid); item.querySelector('.contact-checkbox').classList.add('checked'); }
+      updateRoomStartBar();
+    });
+    list.appendChild(item);
+  });
+  updateRoomStartBar();
+}
+function updateRoomStartBar() {
+  const bar = $('room-start-bar'); const count = $('room-sel-count'); const num = $('room-sel-num');
+  if (selectedRoomContacts.size > 0) { bar.style.display = ''; count.style.display = ''; num.textContent = selectedRoomContacts.size; }
+  else { bar.style.display = 'none'; count.style.display = 'none'; }
+}
+function escHtml(str) { return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+async function handleDeleteContact(contact) {
+  if (!currentUser) return;
+  try { await removeContact(currentUser.uid, contact.uid); showToast('Contact removed'); } catch (e) { showToast('Failed to remove contact'); }
+}
+async function initiateCall(contact) {
+  if (!currentUser || !currentUserData) return;
+  resetCallUI();
+  $('call-peer-name').textContent = contact.displayName; $('call-placeholder-name').textContent = 'Calling ' + contact.displayName;
+  setAvatar($('call-placeholder-avatar'), contact.displayName);
+  showOverlay('overlay-call'); showCallControls();
+  const { error } = await startCall(currentUser.uid, contact.uid, currentUserData.callingId, $('call-local-container'), $('call-remote-wrap'), {
+    onConnected: () => { $('call-placeholder-name').textContent = 'Connected'; startCallTimer(); }, onEnded: () => handleCallEnded()
+  });
+  if (error) { showToast(error); hideAllOverlays(); }
+}
+function showCallControls() { clearTimeout(controlsHideTimer); $('call-controls-wrapper').classList.remove('hidden'); controlsHideTimer = setTimeout(() => { $('call-controls-wrapper').classList.add('hidden'); }, 4000); }
+function startCallTimer() { callSeconds = 0; callTimerInterval = setInterval(() => { callSeconds++; $('call-timer').textContent = formatTime(callSeconds); }, 1000); }
+function stopCallTimer() { clearInterval(callTimerInterval); $('call-timer').textContent = '00:00'; }
+function startRoomTimer() { roomSeconds = 0; roomTimerInterval = setInterval(() => { roomSeconds++; $('room-timer').textContent = formatTime(roomSeconds); }, 1000); }
+function stopRoomTimer() { clearInterval(roomTimerInterval); $('room-timer').textContent = '00:00'; }
+function formatTime(secs) { const m = String(Math.floor(secs / 60)).padStart(2, '0'); const s = String(secs % 60).padStart(2, '0'); return `${m}:${s}`; }
+function resetCallUI() {
+  pipSwapped = false; micMuted = false; camOff = false;
+  $('call-local-pip').className = 'pip-win'; $('call-remote-wrap').className = 'video-grid video-full';
+  $('call-local-pip').style.cssText = 'z-index: 10; right: 24px; bottom: 140px;'; $('call-remote-wrap').style.cssText = 'z-index: 1;';
+  $('call-timer').textContent = '00:00';
+  $('ctrl-mic-icon').innerHTML = '<use href="#ic-mic"></use>'; $('btn-toggle-mic').classList.remove('muted');
+  $('ctrl-cam-icon').innerHTML = '<use href="#ic-video"></use>'; $('btn-toggle-cam').classList.remove('muted');
+}
+function handleCallEnded() { stopRingtone(); stopCallTimer(); resetCallUI(); hideAllOverlays(); }
+function buildRingtone() {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)(); let playing = false; let nodes = []; let interval = null;
+  function beep() {
+    if (!playing) return;
+    [880, 660].forEach((freq, i) => {
+      const osc = ctx.createOscillator(); const gain = ctx.createGain(); osc.connect(gain); gain.connect(ctx.destination);
+      osc.frequency.value = freq; osc.type = 'sine'; const t = ctx.currentTime + i * 0.3;
+      gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(0.3, t + 0.05); gain.gain.linearRampToValueAtTime(0, t + 0.4);
+      osc.start(t); osc.stop(t + 0.4); nodes.push(osc);
+    });
+  }
+  return { start() { if (ctx.state === 'suspended') ctx.resume(); playing = true; beep(); interval = setInterval(beep, 2000); }, stop() { playing = false; clearInterval(interval); nodes.forEach(n => { try { n.stop(); } catch(_) {} }); nodes = []; } };
+}
+function startRingtone() { try { if (!ringtone) ringtone = buildRingtone(); ringtone.start(); } catch(_) {} }
+function stopRingtone() { try { ringtone?.stop(); } catch(_) {} }
+
+function togglePipSwap() {
+  const localPip = $('call-local-pip'); const remoteWrap = $('call-remote-wrap');
+  if (remoteWrap.querySelectorAll('.room-tile').length > 1) return;
+  pipSwapped = !pipSwapped;
+  if (pipSwapped) {
+    localPip.className = 'video-full'; remoteWrap.className = 'video-grid pip-win';
+    localPip.style.cssText = 'z-index: 1;'; remoteWrap.style.cssText = 'z-index: 10; right: 24px; bottom: 140px;';
+  } else {
+    localPip.className = 'pip-win'; remoteWrap.className = 'video-grid video-full';
+    localPip.style.cssText = 'z-index: 10; right: 24px; bottom: 140px;'; remoteWrap.style.cssText = 'z-index: 1;';
+  }
+}
+function initPipDrag(el) {
+  let dragging = false, moved = false, startX, startY, origLeft, origBottom;
+  el.addEventListener('touchstart', e => {
+    if (!el.classList.contains('pip-win')) return;
+    const t = e.touches[0]; dragging = true; moved = false; startX = t.clientX; startY = t.clientY;
+    const rect = el.getBoundingClientRect(); origLeft = rect.left; origBottom = window.innerHeight - rect.bottom;
+    el.style.transition = 'none';
+  }, { passive: true });
+  window.addEventListener('touchmove', e => {
+    if (!dragging) return;
+    const t = e.touches[0]; const dx = t.clientX - startX; const dy = t.clientY - startY;
+    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) moved = true;
+    let nl = Math.max(8, Math.min(window.innerWidth - el.offsetWidth - 8, origLeft + dx));
+    let nb = Math.max(8, Math.min(window.innerHeight - el.offsetHeight - 8, origBottom - dy));
+    el.style.left = nl + 'px'; el.style.right = 'auto'; el.style.bottom = nb + 'px'; el.style.top = 'auto';
+  }, { passive: true });
+  window.addEventListener('touchend', () => { dragging = false; el.style.transition = ''; });
+  el.addEventListener('click', (e) => { if (moved) { moved = false; return; } if (el.classList.contains('pip-win')) { togglePipSwap(); } });
+}
+initPipDrag($('call-local-pip')); initPipDrag($('call-remote-wrap'));
+
+document.querySelectorAll('.auth-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.auth-form').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active'); $(`tab-${btn.dataset.tab}`).classList.add('active'); $('auth-error').textContent = '';
+  });
+});
+$('btn-login').addEventListener('click', async () => {
+  const email = $('login-email').value.trim(); const password = $('login-password').value;
+  $('auth-error').textContent = ''; $('btn-login').disabled = true;
+  const { error } = await loginUser(email, password);
+  $('btn-login').disabled = false; if (error) $('auth-error').textContent = error;
+});
+$('btn-register').addEventListener('click', async () => {
+  const name = $('reg-name').value.trim(); const email = $('reg-email').value.trim(); const password = $('reg-password').value;
+  $('auth-error').textContent = '';
+  if (!name) { $('auth-error').textContent = 'Display name is required'; return; }
+  $('btn-register').disabled = true;
+  const { error } = await registerUser(email, password, name);
+  $('btn-register').disabled = false; if (error) $('auth-error').textContent = error;
+});
+document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => showPage(btn.dataset.page)));
+$('contact-search').addEventListener('input', e => { searchQuery = e.target.value.trim(); renderContacts(searchQuery); });
+$('add-id-input').addEventListener('input', async e => {
+  let raw = e.target.value.replace(/\D/g, '').slice(0, 6);
+  e.target.value = raw.length > 3 ? raw.slice(0, 3) + ' ' + raw.slice(3) : raw;
+  $('add-result').style.display = 'none'; $('add-error').style.display = 'none'; foundContact = null;
+  if (raw.length === 6) { $('btn-find-contact').click(); }
+});
+$('add-id-input').addEventListener('keypress', e => { if (e.key === 'Enter') $('btn-find-contact').click(); });
+$('btn-find-contact').addEventListener('click', async () => {
+  const raw = $('add-id-input').value.replace(/\D/g, ''); const id = parseInt(raw, 10);
+  $('add-error').style.display = 'none'; $('add-result').style.display = 'none'; foundContact = null;
+  if (raw.length !== 6 || isNaN(id)) { $('add-error').textContent = 'Please enter a valid 6-digit ID'; $('add-error').style.display = 'block'; return; }
+  if (id === currentUserData?.callingId) { $('add-error').textContent = "That's your own Calling ID"; $('add-error').style.display = 'block'; return; }
+  $('btn-find-contact').disabled = true; $('btn-find-contact').textContent = 'Searching...';
+  const user = await getUserByCallingId(id);
+  $('btn-find-contact').disabled = false; $('btn-find-contact').textContent = 'Continue';
+  if (!user) { $('add-error').textContent = 'No user found with that Calling ID'; $('add-error').style.display = 'block'; return; }
+  const alreadySaved = savedContacts.some(c => c.uid === user.uid);
+  foundContact = user;
+  setAvatar($('found-avatar'), user.displayName); $('found-name').textContent = user.displayName; $('found-id-display').textContent = 'ID: ' + formatId(user.callingId);
+  const saveBtn = $('btn-save-contact');
+  if (alreadySaved) { saveBtn.innerHTML = `${svgUse('ic-check')} Already Saved`; saveBtn.disabled = true; saveBtn.style.opacity = '0.5'; }
+  else { saveBtn.innerHTML = `${svgUse('ic-useradd')} Save Contact`; saveBtn.disabled = false; saveBtn.style.opacity = '1'; }
+  $('add-result').style.display = 'flex'; $('add-result').style.flexDirection = 'column'; $('add-result').style.alignItems = 'center';
+});
+$('btn-save-contact').addEventListener('click', async () => {
+  if (!foundContact || !currentUser) return;
+  $('btn-save-contact').disabled = true;
+  try {
+    await saveContact(currentUser.uid, foundContact);
+    showToast(`${foundContact.displayName} saved`);
+    $('btn-save-contact').innerHTML = `${svgUse('ic-check')} Saved`; $('btn-save-contact').style.opacity = '0.5';
+  } catch (e) {
+    showToast('Could not save contact');
+    $('btn-save-contact').disabled = false;
+  }
+});
+$('btn-call-found').addEventListener('click', () => { if (foundContact) initiateCall(foundContact); });
+$('btn-start-room').addEventListener('click', async () => {
+  if (!currentUser || !currentUserData || selectedRoomContacts.size === 0) return;
+  const invited = savedContacts.filter(c => selectedRoomContacts.has(c.uid));
+  $('btn-start-room').disabled = true; showOverlay('overlay-room-call'); $('room-timer').textContent = '00:00';
+  try {
+    await createAndStartRoom(currentUser.uid, currentUserData.callingId, invited, $('room-local-container'), $('room-remote-grid'), { hostName: currentUserData.displayName, onUserJoined: () => {}, onUserLeft: () => {} });
+    startRoomTimer();
+  } catch (e) { showToast(e.message || 'Failed to start meeting'); hideAllOverlays(); }
+  $('btn-start-room').disabled = false; selectedRoomContacts.clear(); updateRoomStartBar();
+});
+$('theme-toggle').addEventListener('click', () => {
+  const html = document.documentElement; const isLight = html.getAttribute('data-theme') === 'light';
+  html.setAttribute('data-theme', isLight ? 'dark' : 'light');
+  $('theme-toggle').setAttribute('aria-checked', String(!isLight));
+  $('theme-icon').innerHTML = isLight ? '<use href="#ic-moon"></use>' : '<use href="#ic-sun"></use>';
+  localStorage.setItem('vc-theme', isLight ? 'dark' : 'light');
+});
+$('btn-logout').addEventListener('click', async () => {
+  stopRingtone(); if (incomingCallUnsub) incomingCallUnsub(); if (roomInviteUnsub) roomInviteUnsub(); if (contactsUnsub) contactsUnsub();
+  hideAllOverlays(); await logoutUser();
+});
+$('btn-accept').addEventListener('click', async () => {
+  stopRingtone(); resetCallUI(); showOverlay('overlay-call'); showCallControls();
+  const { error } = await acceptCall($('call-local-container'), $('call-remote-wrap'), { onConnected: () => { $('call-placeholder-name').textContent = 'Connected'; startCallTimer(); }, onEnded: () => handleCallEnded() });
+  if (error) { showToast(error); hideAllOverlays(); }
+});
+$('btn-reject').addEventListener('click', async () => { stopRingtone(); hideAllOverlays(); await rejectCall(); });
+$('btn-end-call').addEventListener('click', async () => { await endCall(); handleCallEnded(); });
+$('btn-toggle-mic').addEventListener('click', async () => {
+  micMuted = !micMuted;
+  if (micMuted) await agoraState.client.unpublish([agoraState.localAudioTrack]);
+  else await agoraState.client.publish([agoraState.localAudioTrack]);
+  $('btn-toggle-mic').classList.toggle('muted', micMuted);
+  $('ctrl-mic-icon').innerHTML = micMuted ? '<use href="#ic-mic-off"></use>' : '<use href="#ic-mic"></use>';
+  showCallControls();
+});
+$('btn-toggle-cam').addEventListener('click', async () => {
+  camOff = !camOff;
+  if (camOff) { await agoraState.client.unpublish([agoraState.localVideoTrack]); agoraState.localVideoTrack.stop(); }
+  else { await agoraState.client.publish([agoraState.localVideoTrack]); agoraState.localVideoTrack.play($('call-local-container'), { mirror: false }); }
+  $('btn-toggle-cam').classList.toggle('muted', camOff);
+  $('ctrl-cam-icon').innerHTML = camOff ? '<use href="#ic-video-off"></use>' : '<use href="#ic-video"></use>';
+  showCallControls();
+});
+$('btn-flip-cam').addEventListener('click', async () => {
+  if (!agoraState.localVideoTrack) return;
+  const pipEl = $('call-local-pip');
+  pipEl.classList.add('flipping');
+  setTimeout(() => pipEl.classList.remove('flipping'), 350);
+  try {
+    const devices = await window.AgoraRTC.getCameras();
+    if (devices.length < 2) { showToast('No second camera found'); return; }
+    const curLabel = agoraState.localVideoTrack.getTrackLabel() || '';
+    const curId = agoraState.localVideoTrack._deviceId || '';
+    const other = devices.find(d => d.deviceId !== curId && d.label !== curLabel) || devices.find(d => d.deviceId !== curId) || devices[0];
+    await agoraState.localVideoTrack.setDevice(other.deviceId);
+    agoraState.localVideoTrack.play($('call-local-container'), { mirror: false });
+  } catch (_) { showToast('Could not flip camera'); }
+  showCallControls();
+});
+$('overlay-call').addEventListener('click', e => { if (e.target.closest('.ctrl-btn') || e.target.closest('.pip-win') || e.target.closest('.call-top-bar')) return; showCallControls(); });
+$('btn-join-room').addEventListener('click', async () => {
+  if (!pendingRoomInvite || !currentUser) return;
+  const invite = pendingRoomInvite; pendingRoomInvite = null; stopRingtone();
+  showOverlay('overlay-room-call'); $('room-timer').textContent = '00:00';
+  try { await acceptRoomInvite(currentUser.uid, invite, $('room-local-container'), $('room-remote-grid'), { onUserJoined: () => {}, onUserLeft: () => {} }); startRoomTimer(); }
+  catch (e) { showToast(e.message || 'Failed to join room'); hideAllOverlays(); }
+});
+$('btn-decline-room').addEventListener('click', async () => { pendingRoomInvite = null; stopRingtone(); hideAllOverlays(); if (currentUser) await declineRoomInvite(currentUser.uid); });
+$('btn-leave-room').addEventListener('click', async () => { await handleLeaveRoom(); });
+async function handleLeaveRoom() { stopRoomTimer(); if (currentUser) await leaveRoom(currentUser.uid); $('room-remote-grid').innerHTML = ''; hideAllOverlays(); }
+$('btn-room-mic').addEventListener('click', async () => {
+  roomMicMuted = !roomMicMuted;
+  if (roomMicMuted) await roomState.client.unpublish([roomState.localAudioTrack]);
+  else await roomState.client.publish([roomState.localAudioTrack]);
+  $('btn-room-mic').classList.toggle('muted', roomMicMuted);
+  $('room-mic-icon').innerHTML = roomMicMuted ? '<use href="#ic-mic-off"></use>' : '<use href="#ic-mic"></use>';
+});
+$('btn-room-cam').addEventListener('click', async () => {
+  roomCamOff = !roomCamOff;
+  if (roomCamOff) { await roomState.client.unpublish([roomState.localVideoTrack]); roomState.localVideoTrack.stop(); }
+  else { await roomState.client.publish([roomState.localVideoTrack]); roomState.localVideoTrack.play($('room-local-inner'), { mirror: false }); }
+  $('btn-room-cam').classList.toggle('muted', roomCamOff);
+  $('room-cam-icon').innerHTML = roomCamOff ? '<use href="#ic-video-off"></use>' : '<use href="#ic-video"></use>';
+});
+$('btn-room-flip').addEventListener('click', async () => {
+  if (!roomState.localVideoTrack) return;
+  try {
+    const devices = await window.AgoraRTC.getCameras();
+    if (devices.length < 2) { showToast('No second camera found'); return; }
+    const curId = roomState.localVideoTrack._deviceId || '';
+    const curLabel = roomState.localVideoTrack.getTrackLabel() || '';
+    const other = devices.find(d => d.deviceId !== curId && d.label !== curLabel) || devices.find(d => d.deviceId !== curId) || devices[0];
+    await roomState.localVideoTrack.setDevice(other.deviceId);
+    roomState.localVideoTrack.play('room-local-inner', { mirror: false });
+  } catch (_) { showToast('Could not flip camera'); }
+});
+
+function renderInviteContacts(list = savedContacts) {
+  const container = $('invite-contacts-list'); container.innerHTML = '';
+  if (list.length === 0) {
+    container.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:20px;font-size:0.9rem;">No contacts found</p>';
+    return;
+  }
+  list.forEach(c => {
+    const item = document.createElement('div'); item.className = 'contact-item';
+    item.innerHTML = `<div class="contact-avatar" style="background:${avatarColor(c.displayName)}">${initials(c.displayName)}</div><div class="contact-info"><p class="contact-name">${escHtml(c.displayName)}</p><p class="contact-id">${formatId(c.callingId)}</p></div><button class="btn-primary" style="padding: 10px 16px; width: auto; font-size: 0.85rem; flex-shrink:0; border-radius:12px;">Invite</button>`;
+    const inviteBtn = item.querySelector('button');
+    inviteBtn.addEventListener('click', async () => {
+      inviteBtn.disabled = true; inviteBtn.textContent = 'Sending...';
+      try {
+        const rId = roomState.activeRoomId || activeCallId;
+        const cName = roomState.channelName || agoraState.channelName;
+        if (!rId || !cName) { showToast('No active call to invite to'); inviteBtn.disabled = false; inviteBtn.textContent = 'Invite'; return; }
+        const participantNames = savedContacts
+          .filter(p => p.uid !== c.uid)
+          .map(p => p.displayName)
+          .slice(0, 4);
+        await setDoc(doc(db, 'roomInvites', `invite_${c.uid}`), {
+          roomId: rId,
+          hostId: currentUser.uid,
+          channelName: cName,
+          hostName: currentUserData.displayName,
+          participantNames,
+          status: 'pending',
+          createdAt: Date.now()
+        });
+        inviteBtn.textContent = 'Sent';
+        showToast('Invite sent to ' + c.displayName);
+        setTimeout(() => { $('overlay-invite').hidden = true; }, 800);
+      } catch (e) { showToast('Failed to send invite'); inviteBtn.disabled = false; inviteBtn.textContent = 'Invite'; }
+    });
+    container.appendChild(item);
+  });
+}
+$('btn-invite-1on1').addEventListener('click', () => {
+  $('invite-code-input').value = '';
+  $('overlay-invite').hidden = false;
+  renderInviteContacts();
+});
+$('btn-invite-room').addEventListener('click', () => {
+  $('invite-code-input').value = '';
+  $('overlay-invite').hidden = false;
+  renderInviteContacts();
+});
+$('btn-close-invite').addEventListener('click', () => { $('overlay-invite').hidden = true; });
+$('invite-code-input').addEventListener('input', async (e) => {
+  let raw = e.target.value.replace(/\D/g, '').slice(0, 6);
+  e.target.value = raw.length > 3 ? raw.slice(0,3) + ' ' + raw.slice(3) : raw;
+  if (raw.length === 6) {
+    const user = await getUserByCallingId(parseInt(raw, 10));
+    if(user) renderInviteContacts([user]); else renderInviteContacts([]);
+  } else { renderInviteContacts(); }
+});
+
+function applyStoredTheme() {
+  const stored = localStorage.getItem('vc-theme') || 'dark'; const isLight = stored === 'light';
+  document.documentElement.setAttribute('data-theme', stored);
+  $('theme-toggle').setAttribute('aria-checked', String(isLight));
+  $('theme-icon').innerHTML = isLight ? '<use href="#ic-sun"></use>' : '<use href="#ic-moon"></use>';
+}
+applyStoredTheme();
+
+onAuthStateChanged(auth, async (user) => {
+  if (user) {
+    currentUser = user; currentUserData = await getOrCreateUser(user);
+    $('screen-auth').style.display = 'none'; $('screen-auth').classList.remove('active'); $('main-shell').hidden = false;
+    showPage('home'); renderContacts('');
+    if (contactsUnsub) contactsUnsub();
+    contactsUnsub = listenContacts(user.uid, (contacts) => { savedContacts = contacts; if (currentPage === 'home') renderContacts(searchQuery); if (currentPage === 'room') renderRoomContacts(); });
+    if (incomingCallUnsub) incomingCallUnsub();
+    incomingCallUnsub = listenForIncomingCall(user.uid, async (callDoc) => {
+      if (!callDoc) { stopRingtone(); return; }
+      const name = callDoc.callerName || 'Unknown';
+      $('incoming-caller-name').textContent = name; setAvatar($('incoming-avatar'), name);
+      $('call-peer-name').textContent = name; $('call-placeholder-name').textContent = 'Connecting'; setAvatar($('call-placeholder-avatar'), name);
+      showOverlay('overlay-incoming'); startRingtone();
+    });
+    if (roomInviteUnsub) roomInviteUnsub();
+    roomInviteUnsub = listenForRoomInvite(user.uid, (invite) => {
+      if (!invite) return;
+      pendingRoomInvite = invite; const hostName = invite.hostName || 'Someone';
+      $('room-invite-host').textContent = hostName; setAvatar($('room-invite-avatar'), hostName);
+      const participants = invite.participantNames && invite.participantNames.length > 0
+        ? invite.participantNames.slice(0, 3).join(', ') + (invite.participantNames.length > 3 ? ' & more' : '')
+        : '';
+      const lbl = document.querySelector('#overlay-room-invite .incoming-label');
+      if (lbl) lbl.textContent = participants ? `Group call with ${participants}` : 'Invited you to a room call';
+      showOverlay('overlay-room-invite'); startRingtone();
+    });
+  } else {
+    currentUser = null; currentUserData = null; savedContacts = []; stopRingtone(); hideAllOverlays();
+    if (contactsUnsub) { contactsUnsub(); contactsUnsub = null; }
+    if (incomingCallUnsub) { incomingCallUnsub(); incomingCallUnsub = null; }
+    if (roomInviteUnsub) { roomInviteUnsub(); roomInviteUnsub = null; }
+    $('main-shell').hidden = true; $('screen-auth').style.display = 'flex'; requestAnimationFrame(() => $('screen-auth').classList.add('active'));
+  }
+});
+</script>
+</body>
+</html>
